@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bsFRsFi2u6vdz+3NvZ4I/UVFuDV/xx+4Ftp4VGpUrj8=' 'sha256-Yuo3sKhEwi0gX32QZA2RZp8LQBbUM9wa5ucpgRto1iQ=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'self' https://huggingface.co https://*.huggingface.co https://*.hf.co https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bsFRsFi2u6vdz+3NvZ4I/UVFuDV/xx+4Ftp4VGpUrj8=' 'sha256-8Sn9TtdJtV9oPloMfRh42BtbXfIF8089KycRTcJ7En4=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'self' https://huggingface.co https://*.huggingface.co https://*.hf.co https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'">
 <title>Kaleidoscope Glyph: lock your notes inside a picture</title>
 <meta name="description" content="Free, offline tool from KVM Labs that locks your AI chat notes into an encrypted picture (a Memory Glyph). Nothing is uploaded. Open it later to resume.">
 <meta name="robots" content="index, follow">
@@ -56,28 +56,45 @@
   }
   /* Day mode: chosen with the toggle, or automatically when the device prefers light */
   :root[data-theme="light"]{
-    --bg:#e9e4d8; --card:#f5f1e8; --card-end:#f2ede2; --card2:#e7e0d1; --border:#a8a29e;
+    --bg:#eceef1; --card:#f6f7f9; --card-end:#f3f4f6; --card2:#e5e7eb; --border:#9ca3af;
     --text:#0f172a; --muted:#475569; --accent:#0369a1; --accent2:#6d28d9;
     --bad:#b91c1c; --good:#047857; --warn:#b45309; --ok-line:#047857; --warn-line:#b45309;
-    --input:#fbf8f2; --on-accent:#ffffff; --btn2:#0284c7; --glow1:#e9e4d8; --glow2:#e9e4d8;
+    --input:#fbfbfc; --on-accent:#ffffff; --btn2:#0284c7; --glow1:#eceef1; --glow2:#eceef1;
     --banner-bg:#fee2e2; --banner-text:#7f1d1d; --accent-soft:rgba(3,105,161,.09); --warn-soft:rgba(180,83,9,.09);
-    --sharp:#e3dccd; --sharp-line:#78716c; --key-glow:rgba(3,105,161,.3); --bub-user:#dfeef5; --bub-ai:#ece6da;
-    --veil:rgba(233,228,216,.92); --scan:3,105,161; --scan-display:none; --fs:17px; color-scheme:light;
+    --sharp:#e5e7eb; --sharp-line:#64748b; --key-glow:rgba(3,105,161,.3); --bub-user:#dfeef5; --bub-ai:#eceef1;
+    --veil:rgba(236,238,241,.92); --scan:3,105,161; --scan-display:none; --fs:17px; color-scheme:light;
   }
   @media (prefers-color-scheme: light){
     :root:not([data-theme]){
-    --bg:#e9e4d8; --card:#f5f1e8; --card-end:#f2ede2; --card2:#e7e0d1; --border:#a8a29e;
+    --bg:#eceef1; --card:#f6f7f9; --card-end:#f3f4f6; --card2:#e5e7eb; --border:#9ca3af;
     --text:#0f172a; --muted:#475569; --accent:#0369a1; --accent2:#6d28d9;
     --bad:#b91c1c; --good:#047857; --warn:#b45309; --ok-line:#047857; --warn-line:#b45309;
-    --input:#fbf8f2; --on-accent:#ffffff; --btn2:#0284c7; --glow1:#e9e4d8; --glow2:#e9e4d8;
+    --input:#fbfbfc; --on-accent:#ffffff; --btn2:#0284c7; --glow1:#eceef1; --glow2:#eceef1;
     --banner-bg:#fee2e2; --banner-text:#7f1d1d; --accent-soft:rgba(3,105,161,.09); --warn-soft:rgba(180,83,9,.09);
-    --sharp:#e3dccd; --sharp-line:#78716c; --key-glow:rgba(3,105,161,.3); --bub-user:#dfeef5; --bub-ai:#ece6da;
-    --veil:rgba(233,228,216,.92); --scan:3,105,161; --scan-display:none; --fs:17px; color-scheme:light;
+    --sharp:#e5e7eb; --sharp-line:#64748b; --key-glow:rgba(3,105,161,.3); --bub-user:#dfeef5; --bub-ai:#eceef1;
+    --veil:rgba(236,238,241,.92); --scan:3,105,161; --scan-display:none; --fs:17px; color-scheme:light;
     }
   }
   *{box-sizing:border-box}
   [hidden]{display:none !important}
   .tagline{margin:2px 0 0;color:var(--muted);font-size:15px}
+  .glyph-tip{position:relative;display:inline-block;text-decoration:underline dotted;text-decoration-color:var(--muted);text-underline-offset:6px;cursor:help;outline:none}
+  .glyph-tip:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:4px}
+  .glyph-tip-box{visibility:hidden;opacity:0;position:absolute;top:125%;left:50%;transform:translateX(-50%);width:max-content;max-width:min(260px,85vw);padding:8px 12px;border-radius:8px;background:var(--card);color:var(--text);border:1px solid var(--border);font-size:.85rem;font-weight:400;letter-spacing:0;line-height:1.4;text-align:center;white-space:normal;box-shadow:0 6px 18px rgba(0,0,0,.25);z-index:100;transition:opacity .18s ease;pointer-events:none}
+  .glyph-tip-box em{color:var(--accent);font-style:italic}
+  /* Narrow screens: hang the card from the left edge of the title, so it never runs off the screen. */
+  @media(max-width:560px){.topbar h1{position:relative}.glyph-tip{position:static}.glyph-tip-box{top:calc(100% + 6px);left:0;transform:none;text-align:left}}
+  @media(prefers-reduced-motion:reduce){.glyph-tip-box{transition:none}}
+  /* First-visit helpers */
+  .two-ways{color:var(--text);font-size:15px}
+  .sum-h2{display:inline;margin:0;font-size:18px}
+  #readyCard>details>summary,#aiCard>summary{cursor:pointer;padding:2px 0}
+  #readyCard>details[open]>summary{margin-bottom:10px}
+  #aiCard{margin-top:16px;padding-top:14px;border-top:1px solid var(--border)}
+  #aiCard[open]>summary{margin-bottom:10px}
+  .pw-reminder{margin:6px 0 0;color:var(--warn);font-weight:700;font-size:14px}
+  .check-tip{margin:10px 0 0;padding:10px 12px;border:1px solid var(--ok-line);border-radius:10px;background:var(--accent-soft);color:var(--text);font-size:14px}
+  .glyph-tip:hover .glyph-tip-box,.glyph-tip:focus .glyph-tip-box{visibility:visible;opacity:1}
   html{-webkit-text-size-adjust:100%}
   body{
     margin:0; color:var(--text);
@@ -88,7 +105,7 @@
   }
   main{max-width:1120px;margin:0 auto;padding:28px 18px 60px}
   h1{margin:0;font-size:30px;letter-spacing:.3px}
-  h1 span{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  h1 .glyph-word{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
   h2{margin:0 0 6px;font-size:18px}
   h3{margin:0 0 8px;font-size:15px;color:var(--accent)}
   .sub{margin:6px 0 18px;color:var(--muted)}
@@ -201,7 +218,6 @@
   .opened b{color:var(--accent)}
   footer{color:var(--muted);font-size:13px;margin-top:6px}
   footer li{margin-bottom:4px}
-  footer a{color:var(--accent)}
   footer .legal{margin:14px 0 0;padding-top:12px;border-top:1px solid var(--border);font-size:12.5px}
   /* ---------- Simple Mode additions ---------- */
   .topbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;justify-content:space-between;margin-bottom:6px}
@@ -260,15 +276,17 @@
   .sugg{display:flex;gap:8px;align-items:flex-start;border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin-top:8px}
   .sugg>span{flex:1;min-width:0;word-break:break-word;font-size:14px}
   #chatIn{min-height:64px;margin-bottom:6px}
-#privacyPill{opacity:.68;font-size:12px;border-color:rgba(128,128,128,.22)!important;background:transparent!important}#privacyPill .dot{opacity:.55}.inline-link-btn{background:none;border:none;color:var(--accent);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;padding:0}.inline-link-btn:hover{opacity:.85}</style>
+#privacyPill{opacity:.68;font-size:12px;border-color:rgba(128,128,128,.22)!important;background:transparent!important}#privacyPill .dot{opacity:.55}.inline-link-btn{background:none;border:none;color:var(--accent);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;padding:0}.inline-link-btn:hover{opacity:.85}
+  footer a{color:var(--accent)}
+</style>
 </head>
 <body>
 <main>
   <header class="topbar">
-    <div><h1>Kaleidoscope <span>Glyph</span></h1><p class="tagline">Lock your notes inside a picture.</p></div>
+    <div><h1>Kaleidoscope <span class="glyph-tip" tabindex="0" aria-describedby="glyphTip"><span class="glyph-word">Glyph</span><span class="glyph-tip-box" role="tooltip" id="glyphTip">From the French <em>glyphe</em> and ancient Greek <em>glyphē</em>, meaning a carved symbol or mark.</span></span></h1><p class="tagline">Lock your private notes inside a piece of geometric art.</p></div>
     <div class="actions">
       <span class="pill warn" id="quickBadge" hidden>Quick re-save on</span>
-      <button class="ghost" id='loadBtn' type='button' title='Load an encrypted PNG Glyph picture file from your device'>Open picture</button>
+      <button class="ghost" id="sampleBtn" type="button" title="Load a pre-built multi-note project to explore musical keys and AI rules">Try &#9881; Advanced Project Glyph</button>
       
       <button class="ghost themebtn" id='themeBtn' type='button' title='Switch between dark night mode and light day mode' aria-label="Switch to day mode"><span id="themeLabel">☀️ Day</span></button>
     </div>
@@ -281,10 +299,11 @@
   <!-- Main console: the first thing everyone sees -->
   <section class="card hero" id="consoleCard">
     <h2>Paste what you want your AI to remember</h2>
+    <p class="hint two-ways">Save personal secrets safely as geometric art — or store rules and context to paste into any AI chat later.</p>
     <p class="hint">Every line becomes its own note. Bullets and numbers are cleaned up for you.</p>
     <div class="console"><textarea id="consoleIn" rows="6" spellcheck="true" placeholder="Paste a chat summary, project notes, or instructions here..." aria-label="Paste what you want your AI to remember"></textarea></div>
-    <div class='hero-actions'><button class="primary" id="saveOpenBtn" disabled title="Type notes above or load a glyph first">Lock into picture</button><button class='ghost' id='pasteBtn' type='button' title='Fill the box above with what you copied (your browser may ask to allow it)'>Paste</button><button class='ghost' id='loadBtn2' type='button' title='Open an existing encrypted PNG Glyph picture file from your device'>Open picture</button></div>
-    <p class="hint">Coming from an AI chat? You can <button class='inline-link-btn' id='wrapUpBtn' type='button' title='Copy instructions to paste into ChatGPT, Claude, or Gemini so it summarizes your chat into notes'>wrap up an AI chat first</button>. Or <button class="inline-link-btn" type="button" id="sampleBtn" title="Load a pre-built multi-note project glyph to explore musical keys and rules">see an advanced example</button>.</p>
+    <div class='hero-actions'><button class="primary" id="saveOpenBtn" disabled title="Type notes above or load a glyph first">Lock into picture</button><button class='ghost' id='pasteBtn' type='button' title='Fill the box above with what you copied (your browser may ask to allow it)'>Paste</button><button class='ghost' id='loadBtn2' type='button' title='Open an existing encrypted PNG Glyph picture file from your device'>Open picture</button><button class='ghost' id='tryBtn' type='button' title='Fill the box with three harmless sample notes so you can test locking and unlocking first'>Try an example</button></div>
+    <p class="hint">Coming from an AI chat? You can <button class='inline-link-btn' id='wrapUpBtn' type='button' title='Copy instructions to paste into ChatGPT, Claude, or Gemini so it summarizes your chat into notes'>wrap up an AI chat first</button>.</p>
     <p class="hint" id="consoleHint">Press Enter to add. Shift+Enter makes a new line. You can also drop text or a .txt file onto this page.</p>
     <ol class='steps' id='empty'><li><b>Paste</b> your notes above (or click <b>Wrap up an AI chat</b> to copy summary instructions first).</li><li><b>Lock into picture.</b> Pick a secret password. You get an encrypted PNG picture file.</li><li><b>Open picture</b> (drop the file on this page) and <button type='button' class='inline-link-btn' id='stepCopyBtn' title='Copy your memory prompt (or AI summary instructions if no notes are added yet)' style="background:#0284c7;color:#ffffff;border:0;border-radius:6px;padding:3px 10px;font-weight:700;font-size:.9em;cursor:pointer;vertical-align:baseline">Copy prompt</button> to use it with any AI.</li></ol><p class="hint" style="margin-top:10px"><b>How it works:</b> Your notes are encrypted with your secret password and hidden inside a regular PNG picture file—double-clicking it on your computer just shows art, so drop it back onto this page to unlock your notes.</p>
   </section>
@@ -292,11 +311,47 @@
   <!-- Ready to copy: the only thing most people need after pasting -->
   <div id="workspace" hidden style="margin-bottom:18px">
     <section class="card" id="readyCard">
-      <h2>Ready for your AI</h2>
-      <p class="hint">Auto-Tune sends the most important notes first and keeps the prompt short.</p>
-      <p class="simple-stat" id="simpleStat" aria-live="polite"></p>
-      <div class="tools"><button class="primary" id='copyBtn' type='button' title='Copy your assembled memory prompt to paste at the start of any AI chat'>Copy prompt</button><span id="copyMsg" class="msg ok" style="margin:0;align-self:center"></span></div>
-      <p class="tip"><b>Next:</b> Open ChatGPT, Claude, or Gemini in another tab and paste (<code>Ctrl+V</code> / <code>Cmd+V</code>) at the start of your chat. Your notes stay 100% locked on your device until you choose to paste them into a cloud AI, which will read whatever you paste.</p><div class="tools" style="margin-top:14px;display:flex;flex-wrap:wrap;gap:8px"><button class="ghost" id="advBtn2" type="button" aria-expanded="false" aria-controls="advPanel" title="Show or hide Musical Key filters, Token Limit slider, and Rule Editor"><span id="advBtn2Label">&#9881; Advanced Controls (Musical Key, Token Limit &amp; Rule Editor)</span></button><button class="ghost" id="clearSessionBtn" type="button" title="Wipe all notes and unlocked passwords from this browser tab">Clear Session</button></div>
+      <details id="aiTools">
+        <summary><h2 class="sum-h2">Use with AI <span class="badge">optional</span></h2></summary>
+        <p class="hint">Auto-Tune sends the most important notes first and keeps the prompt short.</p>
+        <p class="simple-stat" id="simpleStat" aria-live="polite"></p>
+        <div class="tools"><button class="primary" id='copyBtn' type='button' title='Copy your assembled memory prompt to paste at the start of any AI chat'>Copy prompt</button><span id="copyMsg" class="msg ok" style="margin:0;align-self:center"></span></div>
+        <p class="tip"><b>Next:</b> Open ChatGPT, Claude, or Gemini in another tab and paste (<code>Ctrl+V</code> / <code>Cmd+V</code>) at the start of your chat. Your notes stay 100% locked on your device until you choose to paste them into a cloud AI, which will read whatever you paste.</p><div class="tools" style="margin-top:14px;display:flex;flex-wrap:wrap;gap:8px"><button class="ghost" id="advBtn2" type="button" aria-expanded="false" aria-controls="advPanel" title="Show or hide Musical Key filters, Token Limit slider, and Rule Editor"><span id="advBtn2Label">&#9881; Advanced Controls (Musical Key, Token Limit &amp; Rule Editor)</span></button></div>
+        <!-- Private AI chat: an AI that runs inside this browser (WebGPU). Closed until opened. -->
+        <details id="aiCard" aria-labelledby="aiHead" hidden>
+          <summary><span class="sum-h2" id='aiHead' style="font-weight:700">Chat with a private AI</span> <span class='badge'>beta</span></summary>
+        <p class="hint"><b>(Optional)</b> You do not need to download an AI model to save, load, or copy your notes.</p>
+        <p class="hint">A small AI that runs inside this browser and uses your notes as its instructions. Your notes and messages stay on this device.</p>
+        <p class="msg" id="aiGpuMsg" aria-live="polite"></p>
+        <div id="aiSetup">
+          <div class="field"><label for="aiModel">AI model</label><select id="aiModel"></select></div>
+          <div class="rowbtns">
+            <button class="ghost" id="aiSizeBtn" type="button">Check download size</button>
+            <button class="primary" id="aiStartBtn" type="button" disabled>Download and start</button>
+            <button class="ghost" id="aiCancelBtn" type="button" hidden>Cancel Download</button>
+            <button class="ghost" id="aiDeleteBtn" type="button">Remove downloaded AI</button>
+          </div>
+          <p class="tip" id="aiSizeTip">Check the size first. The download happens once; next time the AI loads from this browser's storage.</p>
+          <div class="progress" id="aiProg"><div></div></div>
+          <p class="msg" id="aiMsg" aria-live="polite"></p>
+        </div>
+        <div id="aiChat" hidden>
+          <div class="chatlog" id="chatLog" role="log" aria-live="polite"></div>
+          <textarea id="chatIn" rows="2" maxlength="4000" placeholder="Type a message. Enter sends, Shift+Enter adds a line." aria-label="Message"></textarea>
+          <div class="rowbtns">
+            <button class="primary" id="chatSend" type="button">Send</button>
+            <button class="ghost" id="chatStop" type="button" hidden>Stop Generating</button>
+            <button class="ghost" id="chatNew" type="button">New chat</button>
+            <button class="ghost" id="chatSuggest" type="button">Suggest notes</button>
+            <button class="ghost" id="aiUnloadBtn" type="button">Unload AI</button>
+          </div>
+          <div id="suggestBox" hidden></div>
+          <p class="msg" id="chatMsg" aria-live="polite"></p>
+        </div>
+        <p class="tip">This small AI is far less capable than the big cloud assistants, and it can be wrong. The AI software and model are fetched from the internet when you start it; your notes and messages are never sent.</p>
+        </details>
+      </details>
+      <div class="tools" style="margin-top:14px;display:flex;flex-wrap:wrap;gap:8px"><button class="ghost" id="clearSessionBtn" type="button" title="Wipe all notes and unlocked passwords from this browser tab">Clear Session</button></div>
     </section>
   </div>
 
@@ -332,39 +387,6 @@
     </div>
   </section>
 
-  <!-- Private AI chat: an AI that runs inside this browser (WebGPU) -->
-  <section class="card" id="aiCard" aria-labelledby="aiHead" hidden>
-    <h2 id='aiHead'>Chat with a private AI <span class='badge'>beta</span></h2><p class="hint" style="margin-top:-4px"><b>(Optional)</b> You do not need to download an AI model to save, load, or copy your notes.</p>
-    <p class="hint">A small AI that runs inside this browser and uses your notes as its instructions. Your notes and messages stay on this device.</p>
-    <p class="msg" id="aiGpuMsg" aria-live="polite"></p>
-    <div id="aiSetup">
-      <div class="field"><label for="aiModel">AI model</label><select id="aiModel"></select></div>
-      <div class="rowbtns">
-        <button class="ghost" id="aiSizeBtn" type="button">Check download size</button>
-        <button class="primary" id="aiStartBtn" type="button" disabled>Download and start</button>
-        <button class="ghost" id="aiCancelBtn" type="button" hidden>Cancel Download</button>
-        <button class="ghost" id="aiDeleteBtn" type="button">Remove downloaded AI</button>
-      </div>
-      <p class="tip" id="aiSizeTip">Check the size first. The download happens once; next time the AI loads from this browser's storage.</p>
-      <div class="progress" id="aiProg"><div></div></div>
-      <p class="msg" id="aiMsg" aria-live="polite"></p>
-    </div>
-    <div id="aiChat" hidden>
-      <div class="chatlog" id="chatLog" role="log" aria-live="polite"></div>
-      <textarea id="chatIn" rows="2" maxlength="4000" placeholder="Type a message. Enter sends, Shift+Enter adds a line." aria-label="Message"></textarea>
-      <div class="rowbtns">
-        <button class="primary" id="chatSend" type="button">Send</button>
-        <button class="ghost" id="chatStop" type="button" hidden>Stop Generating</button>
-        <button class="ghost" id="chatNew" type="button">New chat</button>
-        <button class="ghost" id="chatSuggest" type="button">Suggest notes</button>
-        <button class="ghost" id="aiUnloadBtn" type="button">Unload AI</button>
-      </div>
-      <div id="suggestBox" hidden></div>
-      <p class="msg" id="chatMsg" aria-live="polite"></p>
-    </div>
-    <p class="tip">This small AI is far less capable than the big cloud assistants, and it can be wrong. The AI software and model are fetched from the internet when you start it; your notes and messages are never sent.</p>
-  </section>
-
   <footer>
     <ul>
       <li>Forget the secret password and the glyph cannot be opened. There is no reset.</li>
@@ -384,7 +406,7 @@
   <div class="dlg-body">
     <div id="saveForm">
       <div id="passFields">
-        <div class="field"><label for="savePw">Secret password <span style="font-weight:400;opacity:.8">(create any password to lock your notes into this picture)</span></label><input type="password" id="savePw" autocomplete="new-password"></div><p class="warnnote" style="margin-top:4px"><b>Warning:</b> If you forget this password, your saved notes are gone for good—there is no reset.</p><div class="field"><label for="savePw2">Confirm password</label><input type="password" id="savePw2" autocomplete="new-password"></div><div class="strength" aria-live="polite"><span id="strengthText">Password strength</span><span class="bar"><div id="strengthBar"></div></span></div><div class="rowbtns"><button class="ghost" id="suggestBtn" type="button" title="Generate a strong 4-word secret password">Suggest 4 words</button></div><p class="hint" id="suggestTip" hidden style="margin-top:8px"></p><label class="check"><input type="checkbox" id="showPw"> Show password</label>
+        <div class="field"><label for="savePw">Secret password <span style="font-weight:400;opacity:.8">(create any password to lock your notes into this picture)</span></label><input type="password" id="savePw" autocomplete="new-password"></div><p class="warnnote" style="margin-top:4px"><b>Warning:</b> If you forget this password, your saved notes are gone for good—there is no reset.</p><div class="field"><label for="savePw2">Confirm password</label><input type="password" id="savePw2" autocomplete="new-password"></div><div class="strength" aria-live="polite"><span id="strengthText">Password strength</span><span class="bar"><div id="strengthBar"></div></span></div><div class="rowbtns"><button class="ghost" id="suggestBtn" type="button" title="Generate a strong 4-word secret password">Suggest 4 words</button></div><p class="hint" id="suggestTip" hidden aria-live="polite" style="margin-top:8px"></p><label class="check"><input type="checkbox" id="showPw"> Show password</label>
       <details style="margin:10px 0"><summary>More options</summary>
       <div class="field"><label for="saveTitle">Title (locked inside the glyph, shown only after unlocking)</label><input type="text" id="saveTitle" maxlength="80" placeholder="e.g. Kaleidoscope project rules" autocomplete="off"></div>
       <div class="field"><label for="glyphArtStyle">Picture style (stored inside the lock, so only you know which style is which)</label>
@@ -408,6 +430,7 @@
       <img class="preview" id="preview" alt="Your new glyph" hidden>
       <div class="gid" id="gid"></div>
       <div class="rowbtns"><a class="dl" id="zipLink" hidden title="Download the same .zip again">Download again</a></div>
+      <p class="check-tip"><b>Want to check it?</b> Press Done, then drag your new .zip file back onto this page to test unlocking it. On a phone, press Open picture and choose the .zip.</p>
       <p class="hint" id="clipNote" style="margin-top:8px"></p>
       <details class="hint" style="margin-top:8px"><summary>More options and tips</summary>
         <div class="rowbtns"><a class="dl" id="dlLink" hidden title="The picture on its own, without the .zip">Get the PNG only</a><button class="ghost" id="copyLockedBtn" type="button">Copy locked text</button><button class="ghost" id="clearClipBtn" type="button" title="Empty the clipboard so your copied notes do not stay there">Clear clipboard</button><span id="copyLockedMsg" class="msg ok" style="margin:0"></span></div>
@@ -1260,6 +1283,11 @@ function planArt(fp, size) {
     return e;
   }
 
+  // "Try an example": three harmless notes for a first test run. If only these are loaded when real notes
+  // are added, they are taken out first, so a test never ends up inside a real glyph.
+  const TRY_NOTES = ["Coffee order: oat milk cortado", "Gift idea for Sam: a hiking guidebook", "Favorite pizza: thin crust, extra basil"];
+  const onlyTryNotes = () => state.nodes.length > 0 && state.nodes.every(n => TRY_NOTES.includes(n.text.trim()));
+
   const EXAMPLE = {
     title: "Sample project",
     labels: {"C": "Coding rules", "D": "Tone", "E": "Legal", "G": "Project goals"},
@@ -1595,7 +1623,7 @@ function planArt(fp, size) {
   function setAdvanced(on) {
     document.body.classList.toggle("adv", on);
     if($("#advPanel"))$("#advPanel").hidden = !on;
-    $("#advBtn").setAttribute("aria-expanded", String(on));
+    $("#advBtn")?.setAttribute("aria-expanded", String(on));
     $("#advBtn2").setAttribute("aria-expanded", String(on));
     $("#advBtn2Label").innerHTML = (on ? "&#9881; Hide Advanced Controls" : "&#9881; Advanced Controls (Musical Key, Token Limit &amp; Rule Editor)");
     if (on) refresh();
@@ -1606,6 +1634,8 @@ function planArt(fp, size) {
     const lines = String(text).split(/\r?\n/)
       .map(l => l.replace(/^(?:[\s\u2022\-*]+|\d+[.)]\s+)+/, "").trim()).filter(Boolean);
     if (!lines.length) return 0;
+    ingestNotes.clearedTry = false;
+    if (onlyTryNotes() && !lines.every(l => TRY_NOTES.includes(l))) { state.nodes = []; ingestNotes.clearedTry = true; }
     state.started = true;
     const first = NOTES.find(n => state.active.has(n)) || "C";
     for (const t of lines) state.nodes.push({id: nextId++, note: first, text: t, priority: 5});
@@ -1618,7 +1648,7 @@ function planArt(fp, size) {
     const submit = () => {
       const n = ingestNotes(box.value);
       box.value = "";
-      if (n) setStatus("Added " + n + (n === 1 ? " note." : " notes."), "ok");
+      if (n) setStatus("Added " + n + (n === 1 ? " note." : " notes.") + (ingestNotes.clearedTry ? " The example notes were taken out." : ""), "ok");
     };
     box.addEventListener("keydown", e => {
       if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); submit(); }
@@ -1699,12 +1729,34 @@ function planArt(fp, size) {
 
     wireConsole();
     wireTheme();
+    $("#tryBtn")?.addEventListener("click", () => {
+      const box = $("#consoleIn");
+      if (box.value.trim() === TRY_NOTES.join("\n")) return setStatus("The example notes are already in the box. Press Lock into picture to try them.", "ok");
+      if (box.value.trim() || (hasContent() && !onlyTryNotes())) {
+        if (!confirm("Replace what is on this page with the example notes? Picture files you already saved are not touched.")) return;
+        clearSession(); box.value = "";
+      }
+      if (onlyTryNotes()) return setStatus("The example notes are already loaded. Press Lock into picture to try them.", "ok");
+      addToConsole(TRY_NOTES.join("\n"));
+      setStatus("Example notes are in the box. Press Lock into picture and pick a test password. Then open the .zip to see them come back.", "ok");
+    });
+    /* "Use with AI": closed at first; remembers open or closed on this device (a harmless setting, never your notes). */
+    const AI_OPEN_KEY = "kg-ai-open";
+    try { if (localStorage.getItem(AI_OPEN_KEY) === "1") $("#aiTools").open = true; } catch (e) { /* storage blocked */ }
+    $("#aiTools")?.addEventListener("toggle", e => { try { localStorage.setItem(AI_OPEN_KEY, e.target.open ? "1" : "0"); } catch (err) { /* ignore */ } });
     $("#sampleBtn")?.addEventListener("click", () => {
+      const onlyExample = ($("#consoleIn").value.trim() === TRY_NOTES.join("\n") && !hasContent()) || (!$("#consoleIn").value.trim() && onlyTryNotes());
+      if (!onlyExample && ($("#consoleIn").value.trim() || hasContent()) &&
+          !confirm("Replace what is on this page with the advanced example? Picture files you already saved are not touched.")) return;
+      $("#consoleIn").value = "";
       state.started = true;
       state.title = EXAMPLE.title;
       loadNodes(EXAMPLE.nodes, EXAMPLE.labels);
       markSaved();
-      setStatus("Sample project loaded. Edit anything, then press Lock into picture to lock it into a picture.", "ok");
+      if ($("#aiTools")) $("#aiTools").open = true;   // the example lives in the AI tools: show them
+      setAdvanced(true);
+      setStatus("Advanced example loaded: its notes, musical keys and rules are open below. Edit anything, then press Lock into picture.", "ok");
+      ($("#advPanel") || $("#aiTools"))?.scrollIntoView({behavior: "smooth", block: "start"});
     });
 
     ["#copyBtn","#stepCopyBtn"].forEach(sel=>$(sel)?.addEventListener("click",()=>{const b=$(sel);if(!b)return;const orig=b.textContent;b.textContent="✓ Copied!";clearTimeout(b._ct);b._ct=setTimeout(()=>{b.textContent=orig;},2000);}));
@@ -2159,8 +2211,10 @@ function planArt(fp, size) {
       const phrase = suggestPassphrase(4);
       const tip = $("#suggestTip");
       tip.textContent = "";
-      tip.append("Try: ", h("b", {}, phrase), " (4 random words, about " + Math.round(4 * Math.log2(WORDS.length)) +
-        " bits). Add a 5th word for extra safety. Made on this page, never sent anywhere. Write it down: there is no reset.");
+      tip.append("Your password: ", h("b", {}, phrase),
+        h("span", {class: "pw-reminder", style: "display:block"}, "Write this password down now. There is no reset."),
+        "4 random words (about " + Math.round(4 * Math.log2(WORDS.length)) +
+        " bits), made on this page and never sent anywhere. Add a 5th word for extra safety.");
       tip.hidden = false;
       $("#savePw").value = phrase; $("#savePw2").value = phrase;
       updateStrength();
