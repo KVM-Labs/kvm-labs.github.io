@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Ti3z85eTtAbu6L0tbF3i8GYzq3fS6EnKttkIEcj98/4=' 'sha256-na0GhUonDovMF4a23ahaWBHY43OwD5nGTU9OcLFsH/k=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'self' https://huggingface.co https://*.huggingface.co https://*.hf.co https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bsFRsFi2u6vdz+3NvZ4I/UVFuDV/xx+4Ftp4VGpUrj8=' 'sha256-oUPFikTrLntyDPC9IcHxlXu6p43irgUk0Fou1DC3ZhE=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'self' https://huggingface.co https://*.huggingface.co https://*.hf.co https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'">
 <title>Kaleidoscope Glyph: private AI memory saver by KVM Labs</title>
 <meta name="description" content="Free, offline tool from KVM Labs that locks your AI chat notes into an encrypted picture (a Memory Glyph). Nothing is uploaded. Open it later to resume.">
 <meta name="robots" content="index, follow">
@@ -32,6 +32,9 @@
     - .zip backup:       optional. "Save as .zip" puts the same PNG, byte for byte, in a standard .zip
                          (stored, no compression). Load Glyph opens a .zip directly (stored or deflate,
                          as made by Windows, macOS, iPhone and iPad), checks its CRC-32, and uses the PNG inside.
+    - copy check:        "Is my glyph safe?" needs no password and unlocks nothing: it compares the glyph ID
+                         (start of the SHA-256 of the locked data) with the ID in the file name, and checks the
+                         padded size. A failed unlock uses the same check to say "wrong password" or "changed copy".
   The page's Content-Security-Policy (meta tag above) allows its own two scripts (by hash). The only
   network connections it permits are for the optional on-device AI chat (Step 3B), and only after you press
   a button: the AI software from cdn.jsdelivr.net/npm/ (one pinned version) and the AI model files from
@@ -422,6 +425,7 @@
     <div class="field"><label for="openPw">Secret password</label><input type="password" id="openPw" autocomplete="current-password"></div><label class="check" title="Quick re-save lets you re-save updated notes without re-typing your password during this session"><input type="checkbox" id="keepPass2"> Keep unlocked for Quick re-save (re-save changes without re-typing your password during this session)</label>
     <div class="rowbtns">
       <button class="primary" id='openBtn' type='button' title='Decrypt and load the notes hidden inside this Glyph'>Unlock glyph</button>
+      <button class="ghost" id="checkBtn" type="button" title="Check whether this copy still holds its hidden notes, unchanged. No password needed; nothing is unlocked.">Is my glyph safe?</button>
       <button class="ghost" id="openCancel" type="button" hidden>Cancel</button>
     </div>
     <div class="progress" id="openProg"><div></div></div>
@@ -1106,6 +1110,42 @@ async function pngFromZip(zip) {
   }
   if (!first) throw new Error(ZIP_NO_PNG_MSG);
   return first;   // a PNG without glyph data: extractPayload explains what went wrong
+}
+
+/* ---------- "Is my glyph safe?": checks a copy without the secret password ----------
+   Nothing is unlocked. The glyph ID is the start of the SHA-256 fingerprint of the locked data;
+   it is also in the file name and printed on the picture, so a changed copy shows up. The size
+   of padded glyphs is fixed (see BUCKETS), so a cut-off copy shows up too. Older glyphs and
+   renamed files have no ID to compare with: then the ID is shown so it can be compared by eye. */
+const GLYPH_ID_IN_NAME = /KVMS_\d{4}-\d{2}-\d{2}_\d{4}_([0-9a-f]{8})/i;
+function glyphIdFromName(name) {
+  const m = GLYPH_ID_IN_NAME.exec(String(name || ""));
+  return m ? m[1].toLowerCase() : null;
+}
+function payloadShape(payload) {   // "complete", "cut" (cut off or changed), or "open" (older glyph, size not fixed)
+  if (startsWith(payload, MAGIC)) {
+    if (payload.length < HEADER_V2_LEN + 16) return "cut";
+    const view = new DataView(payload.buffer, payload.byteOffset, payload.byteLength);
+    try { checkParams({N: view.getUint32(MAGIC.length), r: payload[MAGIC.length + 4], p: payload[MAGIC.length + 5]}); }
+    catch (e) { return "cut"; }
+    return BUCKETS.includes(payload.length - HEADER_V2_LEN - 16) ? "complete" : "open";
+  }
+  if (startsWith(payload, MAGIC_V1)) return payload.length >= MAGIC_V1.length + SALT_LEN + NONCE_LEN + 16 ? "open" : "cut";
+  return "cut";
+}
+/* Returns {state, id, expected}: state is "intact", "changed", "gone" (no hidden data) or "unknown" (no ID to compare). */
+async function checkPayload(payload, name) {
+  const id = bytesToHex(await sha256(payload)).slice(0, 8);
+  const expected = glyphIdFromName(name);
+  const shape = payloadShape(payload);
+  if (shape === "cut" || (expected && expected !== id)) return {state: "changed", id: id, expected: expected, shape: shape};
+  return {state: expected ? "intact" : "unknown", id: id, expected: expected, shape: shape};
+}
+async function checkGlyphCopy(png, name) {
+  let payload;
+  try { payload = extractPayload(png); }
+  catch (e) { return {state: e.message === NO_DATA_MSG ? "gone" : "changed", id: null, expected: glyphIdFromName(name), shape: null}; }
+  return checkPayload(payload, name);
 }
 
 /* ---------- locked text: the same locked data as plain text, for apps that strip the hidden PNG data ---------- */
@@ -1926,9 +1966,9 @@ function planArt(fp, size) {
   async function readChosen(file) {
     if (/\.zip$/i.test(file.name) && file.size > ZIP_MAX_FILE) throw new Error(ZIP_BIG_MSG);
     const bytes = new Uint8Array(await file.arrayBuffer());
-    if (!isZip(bytes)) return {png: bytes, label: file.name, zipped: false};
+    if (!isZip(bytes)) return {png: bytes, name: file.name, label: file.name, zipped: false};
     const inner = await pngFromZip(bytes);
-    return {png: inner.png, label: file.name + " (" + inner.name + ")", zipped: true};
+    return {png: inner.png, name: inner.name, label: file.name + " (" + inner.name + ")", zipped: true};
   }
 
   function chooseFile(file) {
@@ -1971,9 +2011,10 @@ function planArt(fp, size) {
 
     busy("open", true);
     openCancel = {cancelled: false};
+    let chosen = null, payload = null;
     try {
-      const chosen = pasted ? null : await (openPrep || readChosen(openFile));
-      const payload = pasted
+      chosen = pasted ? null : await (openPrep || readChosen(openFile));
+      payload = pasted
         ? await payloadFromText(pasted)
         : extractPayload(chosen.png);   // "no hidden glyph data" problems show up here
       setMsg("#openMsg", "Unlocking… this takes a few seconds.");
@@ -1990,17 +2031,39 @@ function planArt(fp, size) {
       state.artStyle = cleanArtStyle(session.art_style);
       loadNodes(nodes, labels); markSaved(); const ta0=document.querySelector("textarea"); if(ta0) ta0.value = nodes.map(n => n.text).join("\n");
       if ($("#keepPass2").checked) rememberPass(pw);
-      setStatus("Unlocked " + nodes.length + " notes from " + (pasted ? "the pasted text" : chosen.label) + "." +
+      setStatus("Unlocked " + nodes.length + " notes from " + (pasted ? "the pasted text" : chosen.label) + ". Check: intact." +
         (state.title ? " Title: " + state.title + "." : ""), "ok");
       $("#openPw").value = ""; $("#pasteIn").value = "";
       $("#loadDlg").close();
     } catch (e) {
-      setMsg("#openMsg", e.message, e.message === CANCELLED_MSG ? "" : "err");
+      let msg = e.message;
+      if (msg === WRONG_KEY_MSG && payload && chosen) {   // tell a wrong password from a changed copy
+        const c = await checkPayload(payload, chosen.name).catch(() => null);
+        if (c && c.state === "intact") msg = "Wrong secret password. The glyph itself is unchanged (its ID matches the file name).";
+        else if (c && c.state === "changed") msg = CHANGED_COPY_MSG;
+      }
+      setMsg("#openMsg", msg, msg === CANCELLED_MSG ? "" : "err");
     } finally {
       openCancel = null;
       setProgress("#openProg", null);
       busy("open", false);
     }
+  }
+
+  /* "Is my glyph safe?": check the chosen copy without the password (nothing is unlocked). */
+  const CHANGED_COPY_MSG = "This copy was changed or damaged after it was saved, so it cannot be unlocked. Use another copy, such as the original file or your .zip backup.";
+  async function doCheck() {
+    setMsg("#openMsg", "");
+    if (!openFile) return setMsg("#openMsg", "Choose a glyph PNG or .zip first. No password is needed for this check.", "err");
+    let c;
+    try { const chosen = await (openPrep || readChosen(openFile)); c = await checkGlyphCopy(chosen.png, chosen.name); }
+    catch (e) { return setMsg("#openMsg", e.message, "err"); }
+    if (c.state === "intact") setMsg("#openMsg", "Safe: the hidden notes are here and unchanged (glyph ID " + c.id + " matches the file name). Nothing was unlocked.", "ok");
+    else if (c.state === "gone") setMsg("#openMsg", "Not safe: the hidden notes are gone from this copy. An app probably compressed or resized it. Use the original file, or a copy saved as .zip.", "err");
+    else if (c.state === "changed") setMsg("#openMsg", "Not safe: " + CHANGED_COPY_MSG.charAt(0).toLowerCase() + CHANGED_COPY_MSG.slice(1) +
+      (c.expected && c.id ? " (Its ID is " + c.id + ", but the file name says " + c.expected + ". If you renamed it, this check may be wrong.)" : ""), "err");
+    else setMsg("#openMsg", "No check available for this copy: its file name has no glyph ID to compare with. The hidden notes are here" +
+      (c.shape === "complete" ? " and look complete" : "") + ". Compare its ID, " + c.id + ", with the ID printed at the bottom of the picture.");
   }
 
   /* Clear Session: forget everything on this page (notes, labels, title, secret passwords, previews). */
@@ -2037,6 +2100,7 @@ function planArt(fp, size) {
     $("#saveBtn")?.addEventListener("click", () => doSave(false));
     $("#quickBtn")?.addEventListener("click", () => doSave(true));
     $("#openBtn")?.addEventListener("click", doOpen);
+    $("#checkBtn")?.addEventListener("click", doCheck);
     $("#copyLockedBtn")?.addEventListener("click", async () => {
       if (!lockedText) return;
       if($("#copyLockedMsg"))$("#copyLockedMsg").textContent= (await copyToClipboard(lockedText)) ? "Copied!" : "Could not copy. Press Download again and keep the picture.";
