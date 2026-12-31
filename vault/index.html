@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-MmaxHQW2PFIefIhXdOv+Kh6V6ePg1L7fLMMV8F+ox7U=' 'sha256-Lj5pYwybY7OGotjJ0IkHLIHqiSdkdFI9iHHEBxCmQho=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'self' https://huggingface.co https://*.huggingface.co https://*.hf.co https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Ti3z85eTtAbu6L0tbF3i8GYzq3fS6EnKttkIEcj98/4=' 'sha256-na0GhUonDovMF4a23ahaWBHY43OwD5nGTU9OcLFsH/k=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'self' https://huggingface.co https://*.huggingface.co https://*.hf.co https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'">
 <title>Kaleidoscope Glyph: private AI memory saver by KVM Labs</title>
 <meta name="description" content="Free, offline tool from KVM Labs that locks your AI chat notes into an encrypted picture (a Memory Glyph). Nothing is uploaded. Open it later to resume.">
 <meta name="robots" content="index, follow">
@@ -29,6 +29,9 @@
     - padding:           the packed data is padded to 16 KB / 64 KB / 256 KB / 499,000 bytes before locking,
                          so the file size does not reveal how much text was written
     - hiding place:      a PNG text chunk named "kaleidoscope" (base64)
+    - .zip backup:       optional. "Save as .zip" puts the same PNG, byte for byte, in a standard .zip
+                         (stored, no compression). Load Glyph opens a .zip directly (stored or deflate,
+                         as made by Windows, macOS, iPhone and iPad), checks its CRC-32, and uses the PNG inside.
   The page's Content-Security-Policy (meta tag above) allows its own two scripts (by hash). The only
   network connections it permits are for the optional on-device AI chat (Step 3B), and only after you press
   a button: the AI software from cdn.jsdelivr.net/npm/ (one pinned version) and the AI model files from
@@ -276,8 +279,8 @@
     <h2>Paste what you want your AI to remember</h2>
     <p class="hint">Every line becomes its own note. Bullets and numbers are cleaned up for you.</p>
     <div class="console"><textarea id="consoleIn" rows="6" spellcheck="true" placeholder="Paste a chat summary, project notes, or instructions here..." aria-label="Paste what you want your AI to remember"></textarea></div>
-    <div class='hero-actions'><button class="primary" id="saveOpenBtn" disabled title="Type notes above or load a glyph first">Save Glyph</button><button class='ghost' id='wrapUpBtn' type='button' title='Copy instructions to paste into ChatGPT, Claude, or Gemini so it summarizes your chat into notes'>Wrap up an AI chat</button><button class='ghost' id='loadBtn2' type='button' title='Open an existing encrypted PNG Glyph picture file from your device'>Load Glyph</button></div>
-    <p class="hint" id="consoleHint">Press Enter to add. Shift+Enter makes a new line.</p>
+    <div class='hero-actions'><button class="primary" id="saveOpenBtn" disabled title="Type notes above or load a glyph first">Save Glyph</button><button class='ghost' id='pasteBtn' type='button' title='Fill the box above with what you copied (your browser may ask to allow it)'>Paste</button><button class='ghost' id='wrapUpBtn' type='button' title='Copy instructions to paste into ChatGPT, Claude, or Gemini so it summarizes your chat into notes'>Wrap up an AI chat</button><button class='ghost' id='loadBtn2' type='button' title='Open an existing encrypted PNG Glyph picture file from your device'>Load Glyph</button></div>
+    <p class="hint" id="consoleHint">Press Enter to add. Shift+Enter makes a new line. You can also drop text or a .txt file onto this page.</p>
     <ol class='steps' id='empty'><li><b>Paste</b> your notes above (or click <b>Wrap up an AI chat</b> to copy summary instructions first).</li><li><b>Save Glyph.</b> Pick a secret password. You get an encrypted PNG picture file.</li><li><b>Load Glyph</b> (drop the file on this page) and <button type='button' class='inline-link-btn' id='stepCopyBtn' title='Copy your memory prompt (or AI summary instructions if no notes are added yet)' style="background:#0284c7;color:#ffffff;border:0;border-radius:6px;padding:3px 10px;font-weight:700;font-size:.9em;cursor:pointer;vertical-align:baseline">Copy prompt</button> to use it with any AI.</li></ol><p class="hint" style="margin-top:10px"><b>How it works:</b> Your notes are encrypted with your secret password and hidden inside a regular PNG picture file—double-clicking it on your computer just shows art, so drop it back onto this page to unlock your notes.</p>
   </section>
 
@@ -368,7 +371,7 @@
   </footer>
 </main>
 
-<div class="dropveil" id="dropOverlay" hidden><div>Drop your glyph PNG to open it</div></div>
+<div class="dropveil" id="dropOverlay" hidden><div>Drop your glyph (PNG or .zip) to open it, or a .txt file to add notes</div></div>
 
 <!-- Save Glyph -->
 <dialog id="saveDlg" aria-labelledby="saveHead">
@@ -396,8 +399,10 @@
     <div id="saveResult" hidden>
       <img class="preview" id="preview" alt="Your new glyph" hidden>
       <div class="gid" id="gid"></div>
-      <div class="rowbtns"><a class="dl" id="dlLink" hidden>Download again</a><button class="ghost" id="copyLockedBtn" type="button">Copy locked text</button><span id="copyLockedMsg" class="msg ok" style="margin:0"></span></div>
+      <div class="rowbtns"><a class="dl" id="dlLink" hidden>Download again</a><a class="dl" id="zipLink" hidden title="Download the same glyph wrapped in a standard .zip file, for cloud storage and email">Save as .zip</a><button class="ghost" id="copyLockedBtn" type="button">Copy locked text</button><button class="ghost" id="clearClipBtn" type="button" title="Empty the clipboard so your copied notes do not stay there">Clear clipboard</button><span id="copyLockedMsg" class="msg ok" style="margin:0"></span></div>
       <p class="hint" style="margin-top:12px"><b>How to share safely:</b> Send the PNG file as an attachment/document, not as a regular photo in chat apps (which compress images and erase your notes). <b>Tip:</b> In WhatsApp, Telegram, or Slack, tap <b>Attach &rarr; Document/File</b> (not Photo/Gallery) so the image is not compressed.</p>
+      <p class="hint" id="zipTip" style="margin-top:12px"><b>Long-term backup tip:</b> Before storing your glyph in the cloud or emailing it, press <b>Save as .zip</b>, or right-click the PNG and choose Compress / Zip. Wrapping it in a standard .zip file prevents apps from resizing the image or stripping your hidden notes. <b>By hand:</b> Windows: right-click the PNG &rarr; Compress to ZIP file (Windows 10: Send to &rarr; Compressed (zipped) folder). Mac: right-click &rarr; Compress. iPhone or iPad: in the Files app, press and hold the PNG &rarr; Compress. To open it later, drop the .zip into Load Glyph; there is no need to unzip it.</p>
+      <p class="hint"><b>Clipboard:</b> Your notes may still be on your clipboard from pasting. Press <b>Clear clipboard</b> when you are done. Windows clipboard history (Win+V) and some phone keyboards keep their own copy, so clear those too.</p>
 
       <div class="rowbtns" style="margin-top:12px"><button class="primary" id="saveDone" type="button">Done</button></div>
     </div>
@@ -408,8 +413,8 @@
 <dialog id="loadDlg" aria-labelledby="loadHead">
   <div class="dlg-head"><h2 id="loadHead">Load Glyph</h2><button class="ghost x" id="loadX" type="button" aria-label="Close"><svg viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg></button></div>
   <div class="dlg-body">
-    <label class="drop" id="drop" for="fileIn"><span id="dropText">Drop a glyph PNG here, or click to choose</span></label>
-    <input type="file" id="fileIn" accept="image/png,.png" hidden>
+    <label class="drop" id="drop" for="fileIn"><span id="dropText">Drop a glyph PNG or .zip here, or click to choose</span></label>
+    <input type="file" id="fileIn" accept="image/png,.png,application/zip,.zip" hidden>
     <img class="preview" id="loadPreview" alt="Chosen glyph" hidden>
     <details id="pasteBox" style="margin:10px 0"><summary>Paste locked text instead</summary>
       <textarea id="pasteIn" rows="4" spellcheck="false" placeholder="Paste the locked text (from ---BEGIN KALEIDOSCOPE GLYPH--- to ---END KALEIDOSCOPE GLYPH---)" aria-label="Locked text" style="margin-top:8px"></textarea>
@@ -974,6 +979,135 @@ function extractPayload(png) {
   try { return b64decode(text); } catch (e) { throw new Error(NOT_GLYPH_MSG); }
 }
 
+/* ---------- .zip wrapper (for long-term storage: cloud drives and email leave a .zip file alone) ----------
+   Writing: one file, "stored" (no compression; a PNG is already compressed), so any unzip tool gives back
+   the exact same bytes. Reading: .zip files from this page and from the built-in Compress / Compress to
+   ZIP file of Windows, macOS, iPhone and iPad ("stored" or "deflate"). Locked (password) zips and zip64
+   are refused; a glyph never needs either. The hidden data inside the PNG is not touched. */
+
+const ZIP_LOCAL = 0x04034b50, ZIP_CENTRAL = 0x02014b50, ZIP_END = 0x06054b50;
+const ZIP_MAX_FILE = 64 * 1024 * 1024;   // a glyph PNG is a few MB at most; anything bigger is refused
+const ZIP_BAD_MSG = "This .zip file is damaged or incomplete. Use the original .zip, or unzip it on your device and choose the PNG.";
+const ZIP_NO_PNG_MSG = "This .zip has no PNG picture inside. Choose the .zip that holds your glyph, or unzip it and choose the PNG.";
+const ZIP_LOCKED_MSG = "This .zip is password-protected. Unzip it on your device first, then choose the PNG.";
+const ZIP_METHOD_MSG = "This .zip was packed in a way this page cannot open. Unzip it on your device first, then choose the PNG.";
+const ZIP_BIG_MSG = "This .zip is too big to be a glyph backup. Unzip it on your device and choose the PNG.";
+const ZIP_OLD_BROWSER_MSG = "This browser cannot open compressed .zip files. Unzip it on your device first, or update your browser.";
+
+function isZip(b) {
+  return b.length >= 4 && b[0] === 0x50 && b[1] === 0x4B && ((b[2] === 3 && b[3] === 4) || (b[2] === 5 && b[3] === 6));
+}
+
+function zipStore(name, data, when) {
+  if (data.length > 0xFFFFFFFE) throw new Error(ZIP_BIG_MSG);
+  const nameBytes = new TextEncoder().encode(name);
+  const d = when || new Date();
+  const year = Math.min(Math.max(d.getFullYear(), 1980), 2107);
+  const time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);   // MS-DOS time and date
+  const date = ((year - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  const flags = /[^\x20-\x7e]/.test(name) ? 0x0800 : 0;                              // 0x0800: the name is UTF-8
+  const crc = crc32(data);
+
+  const local = new Uint8Array(30 + nameBytes.length);
+  let v = new DataView(local.buffer);
+  v.setUint32(0, ZIP_LOCAL, true); v.setUint16(4, 20, true); v.setUint16(6, flags, true); v.setUint16(8, 0, true);
+  v.setUint16(10, time, true); v.setUint16(12, date, true); v.setUint32(14, crc, true);
+  v.setUint32(18, data.length, true); v.setUint32(22, data.length, true);
+  v.setUint16(26, nameBytes.length, true); v.setUint16(28, 0, true);
+  local.set(nameBytes, 30);
+
+  const central = new Uint8Array(46 + nameBytes.length);   // extra, comment, disk, attributes, offset: all 0
+  v = new DataView(central.buffer);
+  v.setUint32(0, ZIP_CENTRAL, true); v.setUint16(4, 20, true); v.setUint16(6, 20, true); v.setUint16(8, flags, true);
+  v.setUint16(10, 0, true); v.setUint16(12, time, true); v.setUint16(14, date, true); v.setUint32(16, crc, true);
+  v.setUint32(20, data.length, true); v.setUint32(24, data.length, true); v.setUint16(28, nameBytes.length, true);
+  central.set(nameBytes, 46);
+
+  const end = new Uint8Array(22);
+  v = new DataView(end.buffer);
+  v.setUint32(0, ZIP_END, true); v.setUint16(8, 1, true); v.setUint16(10, 1, true);
+  v.setUint32(12, central.length, true); v.setUint32(16, local.length + data.length, true);
+  return concatBytes(local, data, central, end);
+}
+
+function zipEntries(zip) {
+  const v = new DataView(zip.buffer, zip.byteOffset, zip.byteLength);
+  let end = -1;
+  for (let p = zip.length - 22; p >= Math.max(0, zip.length - 22 - 0xFFFF); p--) {
+    if (v.getUint32(p, true) === ZIP_END) { end = p; break; }
+  }
+  if (end < 0) throw new Error(ZIP_BAD_MSG);
+  const count = v.getUint16(end + 10, true), cdSize = v.getUint32(end + 12, true), cdOffset = v.getUint32(end + 16, true);
+  if (count === 0xFFFF || cdOffset === 0xFFFFFFFF || cdOffset + cdSize > end) throw new Error(ZIP_BAD_MSG);
+  const entries = [];
+  let p = cdOffset;
+  for (let i = 0; i < count; i++) {
+    if (p + 46 > end || v.getUint32(p, true) !== ZIP_CENTRAL) throw new Error(ZIP_BAD_MSG);
+    const nameLen = v.getUint16(p + 28, true), extraLen = v.getUint16(p + 30, true), commentLen = v.getUint16(p + 32, true);
+    if (p + 46 + nameLen > end) throw new Error(ZIP_BAD_MSG);
+    entries.push({
+      name: new TextDecoder().decode(zip.subarray(p + 46, p + 46 + nameLen)),
+      flags: v.getUint16(p + 8, true), method: v.getUint16(p + 10, true), crc: v.getUint32(p + 16, true),
+      csize: v.getUint32(p + 20, true), usize: v.getUint32(p + 24, true), offset: v.getUint32(p + 42, true),
+    });
+    p += 46 + nameLen + extraLen + commentLen;
+  }
+  return entries;
+}
+
+async function inflateRaw(bytes, limit) {   // stops as soon as the output grows past limit (zip bombs)
+  let ds;
+  try { ds = new DecompressionStream("deflate-raw"); } catch (e) { throw new Error(ZIP_OLD_BROWSER_MSG); }
+  const writer = ds.writable.getWriter();
+  writer.write(bytes).catch(() => {});
+  writer.close().catch(() => {});
+  const reader = ds.readable.getReader();
+  const parts = [];
+  let total = 0;
+  try {
+    for (;;) {
+      const r = await reader.read();
+      if (r.done) break;
+      total += r.value.length;
+      if (total > limit) { reader.cancel().catch(() => {}); throw new Error(ZIP_BAD_MSG); }
+      parts.push(r.value);
+    }
+  } catch (e) { throw new Error(ZIP_BAD_MSG); }
+  return concatBytes.apply(null, parts);
+}
+
+async function zipRead(zip, e) {
+  if (e.flags & 1) throw new Error(ZIP_LOCKED_MSG);
+  if (e.usize > ZIP_MAX_FILE) throw new Error(ZIP_BIG_MSG);
+  const v = new DataView(zip.buffer, zip.byteOffset, zip.byteLength);
+  if (e.offset + 30 > zip.length || v.getUint32(e.offset, true) !== ZIP_LOCAL) throw new Error(ZIP_BAD_MSG);
+  const start = e.offset + 30 + v.getUint16(e.offset + 26, true) + v.getUint16(e.offset + 28, true);
+  if (start + e.csize > zip.length) throw new Error(ZIP_BAD_MSG);
+  const raw = zip.subarray(start, start + e.csize);
+  let out;
+  if (e.method === 0) out = raw.slice();
+  else if (e.method === 8) out = await inflateRaw(raw, e.usize);
+  else throw new Error(ZIP_METHOD_MSG);
+  if (out.length !== e.usize || crc32(out) !== e.crc) throw new Error(ZIP_BAD_MSG);
+  return out;
+}
+
+/* Finds the glyph PNG in a .zip. Skips the "__MACOSX" and "._" extras that a Mac adds. If several
+   PNGs are inside, the first one that holds glyph data wins. Returns {name, png}. */
+async function pngFromZip(zip) {
+  const pngs = zipEntries(zip).filter(e => /\.png$/i.test(e.name) && !/(^|\/)__MACOSX\//.test(e.name) && !/(^|\/)\._/.test(e.name));
+  let first = null;
+  for (const e of pngs.slice(0, 10)) {
+    const png = await zipRead(zip, e);
+    if (!isPng(png)) continue;
+    const found = {name: e.name.split("/").pop(), png: png};
+    if (pngReadText(png, PNG_FIELD) !== null) return found;
+    if (!first) first = found;
+  }
+  if (!first) throw new Error(ZIP_NO_PNG_MSG);
+  return first;   // a PNG without glyph data: extractPayload explains what went wrong
+}
+
 /* ---------- locked text: the same locked data as plain text, for apps that strip the hidden PNG data ---------- */
 const TEXT_BEGIN = "---BEGIN KALEIDOSCOPE GLYPH---", TEXT_END = "---END KALEIDOSCOPE GLYPH---";
 function lockedTextFor(payload, id) {
@@ -1120,7 +1254,8 @@ function planArt(fp, size) {
   };
   let nextId = 1;
   let openFile = null;
-  let loadPreviewUrl = null, previewUrl = null, downloadUrl = null;
+  let loadPreviewUrl = null, previewUrl = null, downloadUrl = null, zipUrl = null;
+  let openPrep = null, chooseRun = 0;            // the chosen file, read (and unzipped) in the background
   let saveCancel = null, openCancel = null;       // {cancelled} tokens while a lock/unlock runs
   let capTimer = null, capRun = 0;
   let savedSnapshot = "";                         // what the page held when it was last saved, opened or cleared
@@ -1448,6 +1583,35 @@ function planArt(fp, size) {
       if (n) setStatus("Added " + n + (n === 1 ? " note." : " notes."), "ok");
     });
     $("#addBtn")?.addEventListener("click", () => { submit(); box.focus(); });
+    $("#pasteBtn")?.addEventListener("click", async () => {   // reads the clipboard only when this is pressed
+      let text = null;
+      try { text = await navigator.clipboard.readText(); } catch (e) { text = null; }
+      if (text === null) {
+        box.focus();
+        return setStatus("Your browser did not allow the Paste button. Press and hold (or right-click) in the box and choose Paste, or press Ctrl+V (Cmd+V on a Mac).");
+      }
+      if (!text.trim()) return setStatus("The clipboard is empty. Copy your notes first, then press Paste.");
+      addToConsole(text);
+      setStatus("Pasted. Check the box, then press Save Glyph (or Enter to add the notes).", "ok");
+    });
+  }
+
+  /* Puts text into the main box (after anything already typed), for the Paste button and dropped .txt files. */
+  function addToConsole(text) {
+    const box = $("#consoleIn");
+    box.value = box.value && !/\n$/.test(box.value) ? box.value + "\n" + text : box.value + text;
+    box.dispatchEvent(new Event("input", {bubbles: true}));   // lights up Save Glyph
+    box.focus();
+    box.selectionStart = box.selectionEnd = box.value.length;
+  }
+  const TEXT_FILE_MAX = 2 * 1024 * 1024;
+  async function dropTextFile(file) {
+    if (file.size > TEXT_FILE_MAX) return setStatus("That text file is too big for one glyph. Split it into smaller files.", "err");
+    let text;
+    try { text = await file.text(); } catch (e) { return setStatus("Could not read " + file.name + ".", "err"); }
+    if (!text.trim()) return setStatus(file.name + " is empty.");
+    addToConsole(text);
+    setStatus("Added the text from " + file.name + " to the box. Check it, then press Save Glyph.", "ok");
   }
 
   /* Day / Night theme: remembered on this device only (a harmless setting, never your notes). */
@@ -1720,6 +1884,12 @@ function planArt(fp, size) {
       link.download = name;
       link.hidden = false;
       link.click();
+      if (zipUrl) URL.revokeObjectURL(zipUrl);
+      zipUrl = URL.createObjectURL(new Blob([zipStore(name, finalPng)], {type: "application/zip"}));
+      const zipLink = $("#zipLink");
+      zipLink.href = zipUrl;
+      zipLink.download = name.replace(/\.png$/i, ".zip");
+      zipLink.hidden = false;
       markSaved();
       if (quick || $("#keepPass").checked) rememberPass(pw);
       setStatus("Saved " + session.nodes.length + " notes as " + name + ". Keep a backup copy, and remember your secret password.", "ok");
@@ -1751,14 +1921,35 @@ function planArt(fp, size) {
     return ok;
   }
 
+  /* Reads a chosen file. A .zip (from Save as .zip or the device's own Compress) is opened here and
+     the glyph PNG inside is used, byte for byte. Returns {png, label, zipped}. */
+  async function readChosen(file) {
+    if (/\.zip$/i.test(file.name) && file.size > ZIP_MAX_FILE) throw new Error(ZIP_BIG_MSG);
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (!isZip(bytes)) return {png: bytes, label: file.name, zipped: false};
+    const inner = await pngFromZip(bytes);
+    return {png: inner.png, label: file.name + " (" + inner.name + ")", zipped: true};
+  }
+
   function chooseFile(file) {
+    const run = ++chooseRun;
     openFile = file || null;
-    if($("#dropText"))$("#dropText").textContent= file ? file.name : "Drop a glyph PNG here, or click to choose";
+    openPrep = file ? readChosen(file) : null;
+    if (openPrep) openPrep.catch(() => {});        // problems are shown when Unlock is pressed
+    if($("#dropText"))$("#dropText").textContent= file ? file.name : "Drop a glyph PNG or .zip here, or click to choose";
     setMsg("#openMsg", "");
     const img = $("#loadPreview");
     if (loadPreviewUrl) { URL.revokeObjectURL(loadPreviewUrl); loadPreviewUrl = null; }
-    if (file) { loadPreviewUrl = URL.createObjectURL(file); img.src = loadPreviewUrl; img.hidden = false; }
-    else { img.hidden = true; img.removeAttribute("src"); }
+    img.hidden = true; img.removeAttribute("src");
+    if (!file) return;
+    if (!/\.zip$/i.test(file.name)) { loadPreviewUrl = URL.createObjectURL(file); img.src = loadPreviewUrl; img.hidden = false; }
+    openPrep.then(r => {                         // a .zip: show the picture inside once it is out
+      if (run !== chooseRun || !r.zipped) return;
+      if (loadPreviewUrl) URL.revokeObjectURL(loadPreviewUrl);
+      loadPreviewUrl = URL.createObjectURL(new Blob([r.png], {type: "image/png"}));
+      img.src = loadPreviewUrl; img.hidden = false;
+      if($("#dropText"))$("#dropText").textContent= r.label;
+    }, () => {});
   }
 
   function openLoad(file) {
@@ -1781,9 +1972,10 @@ function planArt(fp, size) {
     busy("open", true);
     openCancel = {cancelled: false};
     try {
+      const chosen = pasted ? null : await (openPrep || readChosen(openFile));
       const payload = pasted
         ? await payloadFromText(pasted)
-        : extractPayload(new Uint8Array(await openFile.arrayBuffer()));   // "no hidden glyph data" problems show up here
+        : extractPayload(chosen.png);   // "no hidden glyph data" problems show up here
       setMsg("#openMsg", "Unlocking… this takes a few seconds.");
       setProgress("#openProg", 0);
       const session = await decryptSession(payload, pw, f => setProgress("#openProg", f), openCancel);
@@ -1798,7 +1990,7 @@ function planArt(fp, size) {
       state.artStyle = cleanArtStyle(session.art_style);
       loadNodes(nodes, labels); markSaved(); const ta0=document.querySelector("textarea"); if(ta0) ta0.value = nodes.map(n => n.text).join("\n");
       if ($("#keepPass2").checked) rememberPass(pw);
-      setStatus("Unlocked " + nodes.length + " notes from " + (pasted ? "the pasted text" : openFile.name) + "." +
+      setStatus("Unlocked " + nodes.length + " notes from " + (pasted ? "the pasted text" : chosen.label) + "." +
         (state.title ? " Title: " + state.title + "." : ""), "ok");
       $("#openPw").value = ""; $("#pasteIn").value = "";
       $("#loadDlg").close();
@@ -1831,6 +2023,8 @@ function planArt(fp, size) {
     if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl = null; }
     if (downloadUrl) { URL.revokeObjectURL(downloadUrl); downloadUrl = null; }
     const link = $("#dlLink"); link.hidden = true; link.removeAttribute("href");
+    if (zipUrl) { URL.revokeObjectURL(zipUrl); zipUrl = null; }
+    const zipLink = $("#zipLink"); zipLink.hidden = true; zipLink.removeAttribute("href");
     if($("#gid"))$("#gid").textContent= "";
     updateFilenamePreview(); updateStrength(); refresh();
     markSaved();
@@ -1846,6 +2040,13 @@ function planArt(fp, size) {
     $("#copyLockedBtn")?.addEventListener("click", async () => {
       if (!lockedText) return;
       if($("#copyLockedMsg"))$("#copyLockedMsg").textContent= (await copyToClipboard(lockedText)) ? "Copied!" : "Could not copy. Press Download again and keep the picture.";
+    });
+    $("#clearClipBtn")?.addEventListener("click", async () => {
+      let ok = false;
+      try { await navigator.clipboard.writeText(""); ok = true; } catch (e) { ok = await copyToClipboard(" "); }
+      if($("#copyLockedMsg"))$("#copyLockedMsg").textContent= ok
+        ? "Clipboard cleared. Clear Windows clipboard history (Win+V) or your phone keyboard's clipboard too, if you use them."
+        : "Could not clear the clipboard here. Copy a single space or any harmless word to replace what was on it.";
     });
     $("#openPw")?.addEventListener("keydown", e => { if (e.key === "Enter") doOpen(); });
     $("#savePw2")?.addEventListener("keydown", e => { if (e.key === "Enter") doSave(false); });
@@ -1893,7 +2094,9 @@ function planArt(fp, size) {
       e.preventDefault();
       depth = 0; veil.hidden = true;
       const file = e.dataTransfer.files[0];
-      if (file) openLoad(file);
+      if (!file) return;
+      if (/\.(txt|md|text)$/i.test(file.name) || /^text\/plain\b/i.test(file.type)) dropTextFile(file);
+      else openLoad(file);
     });
   }
 
