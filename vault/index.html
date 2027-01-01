@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bsFRsFi2u6vdz+3NvZ4I/UVFuDV/xx+4Ftp4VGpUrj8=' 'sha256-8Sn9TtdJtV9oPloMfRh42BtbXfIF8089KycRTcJ7En4=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'self' https://huggingface.co https://*.huggingface.co https://*.hf.co https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bsFRsFi2u6vdz+3NvZ4I/UVFuDV/xx+4Ftp4VGpUrj8=' 'sha256-rq/++c4yS8pMpStdqGr7sp4z3x2NVXbbI+amiT7KlkY=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'self' https://huggingface.co https://*.huggingface.co https://*.hf.co https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'">
 <title>Kaleidoscope Glyph: lock your notes inside a picture</title>
 <meta name="description" content="Free, offline tool from KVM Labs that locks your AI chat notes into an encrypted picture (a Memory Glyph). Nothing is uploaded. Open it later to resume.">
 <meta name="robots" content="index, follow">
@@ -94,7 +94,9 @@
   #aiCard[open]>summary{margin-bottom:10px}
   .pw-reminder{margin:6px 0 0;color:var(--warn);font-weight:700;font-size:14px}
   .check-tip{margin:10px 0 0;padding:10px 12px;border:1px solid var(--ok-line);border-radius:10px;background:var(--accent-soft);color:var(--text);font-size:14px}
-  .glyph-tip:hover .glyph-tip-box,.glyph-tip:focus .glyph-tip-box{visibility:visible;opacity:1}
+  @media(hover:hover){.glyph-tip:hover .glyph-tip-box{visibility:visible;opacity:1}}
+  .glyph-tip:focus-visible .glyph-tip-box,.glyph-tip.open .glyph-tip-box{visibility:visible;opacity:1}
+  .glyph-tip.open .glyph-tip-box{pointer-events:auto;cursor:pointer}
   html{-webkit-text-size-adjust:100%}
   body{
     margin:0; color:var(--text);
@@ -2628,6 +2630,18 @@ function planArt(fp, size) {
   updateStrength();
   loadNodes([], {});
   markSaved();
+})();
+/* Glyph word hint: tap to show, tap again / tap elsewhere / wait 5 s to hide.
+   The open card catches taps, so a tap on it never reaches the buttons below. */
+(function(){
+  var tip=document.querySelector(".glyph-tip"); if(!tip) return;
+  var timer=null;
+  function close(){ tip.classList.remove("open"); clearTimeout(timer); }
+  function open(){ tip.classList.add("open"); clearTimeout(timer); timer=setTimeout(close,5000); }
+  tip.addEventListener("click",function(e){ e.preventDefault(); e.stopPropagation(); tip.classList.contains("open")?close():open(); });
+  tip.addEventListener("keydown",function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); tip.classList.contains("open")?close():open(); } else if(e.key==="Escape"){ close(); tip.blur(); } });
+  tip.addEventListener("blur",close);
+  document.addEventListener("click",function(e){ if(!tip.contains(e.target)) close(); });
 })();
 </script>
 </body>
